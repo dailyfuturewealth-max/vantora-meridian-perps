@@ -110,31 +110,46 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function apiJson(baseUrl, apiKey, path, init = {}) {
   const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const res = await fetch(url, {
-      ...init,
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
-        ...(init.headers ?? {}),
-      },
-    });
-    if (res.status === 429 || res.status === 503) {
-      const wait = Math.min(30, Math.max(1, Number(res.headers.get('retry-after')) || 2));
-      await sleep(wait * 1000);
-      continue;
+    try {
+      const res = await fetch(url, {
+        ...init,
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          authorization: `Bearer ${apiKey}`,
+          ...(init.headers ?? {}),
+        },
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.status === 429 || res.status === 503) {
+        const wait = Math.min(30, Math.max(1, Number(res.headers.get('retry-after')) || 2));
+        await sleep(wait * 1000);
+        continue;
+      }
+      const body = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${path}: ${body.slice(0, 300)}`);
+      return JSON.parse(body);
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await sleep(500 * (attempt + 1));
     }
-    const body = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status} ${path}: ${body.slice(0, 300)}`);
-    return JSON.parse(body);
   }
   throw new Error(`HTTP retries exhausted on ${path}`);
 }
 
 async function fetchJson(url, init = {}) {
-  const res = await fetch(url, { ...init, headers: { accept: 'application/json', 'content-type': 'application/json' }, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
-  return res.json();
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, { ...init, headers: { accept: 'application/json', 'content-type': 'application/json' }, signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      await sleep(500 * (attempt + 1));
+    }
+  }
+  throw lastErr;
 }
 
 const coinOf = (symbol) => symbol.match(/^(.+)-PERP\.HYPERLIQUID$/)?.[1] ?? symbol;
@@ -190,13 +205,19 @@ export async function runTick(env, now = Date.now()) {
   const cfg = DEFAULTS;
   const dryRun = env.POLL_DRY_RUN === '1';
 
-  const [account, posList, mids] = await Promise.all([
+  const [account, posList] = await Promise.all([
     apiJson(baseUrl, apiKey, '/v1/account'),
     apiJson(baseUrl, apiKey, '/v1/positions'),
-    fetchMids(symbols),
   ]);
   const equity = Number(account.equity ?? 0);
   if (!Number.isFinite(equity) || equity <= 0) throw new Error('account equity unavailable');
+  let mids = {};
+  try {
+    mids = await fetchMids(symbols);
+  } catch (err) {
+    log(`price feed error: ${err.message}`);
+    return { logs, equity, positions: [] };
+  }
   const positions = buildPositions(posList, mids);
 
   // Stateless monotonic order counter: epoch seconds * 10 + slot, so a restart never repeats an id.
@@ -248,15 +269,24 @@ export async function runTick(env, now = Date.now()) {
 
 export default {
   async scheduled(event, env, ctx) {
-    const res = await runTick(env, Date.now());
-    for (const line of res.logs) console.log(line);
+    try {
+      const res = await runTick(env, Date.now());
+      for (const line of res.logs) console.log(line);
+    } catch (err) {
+      console.log(`tick error: ${err.message}`);
+    }
   },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/healthz') return Response.json({ ok: true });
     if (url.pathname === '/tick') {
-      const res = await runTick(env, Date.now());
-      return Response.json(res);
+      try {
+        const res = await runTick(env, Date.now());
+        return Response.json(res);
+      } catch (err) {
+        console.log(`tick error: ${err.message}`);
+        return Response.json({ error: String(err?.message ?? err), logs: [] }, { status: 502 });
+      }
     }
     return new Response('vantora-meridian-perps worker. Routes: /healthz, /tick\n', { status: 200 });
   },
