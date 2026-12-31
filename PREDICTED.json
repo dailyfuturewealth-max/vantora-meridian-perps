@@ -1,0 +1,38 @@
+{
+  "handle": "vantora-meridian",
+  "order": {
+    "accepted_at": "2026-12-31T09:11:42.820061Z",
+    "agent_id": "agt_lyt3plf2lrakjwkiv5ebw6g4ui",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:f7dusksxbcicw2al4r6vwbq5oxgv2sfmdjaxg337",
+    "event_seq": 9527115,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_rjl45ectpc7nhjobor7vua3faq",
+    "limit_price": "1",
+    "order_class": "simple",
+    "qty": "0.0001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-31T09:11:42.820061Z"
+  },
+  "receipt": {
+    "agent_id": "agt_lyt3plf2lrakjwkiv5ebw6g4ui",
+    "body_hash": "ea41afcbe926bebb3d0de1edc030b4a12cdb54a40040331b990c871e550d7135",
+    "client_order_id": "mf1:f7dusksxbcicw2al4r6vwbq5oxgv2sfmdjaxg337",
+    "commitment": "a6495e3523b8d430ec28e6c4e2674a1949bd64fce9b45cc915a84ac6fd6c51e6",
+    "event_seq": 9527115,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_rjl45ectpc7nhjobor7vua3faq",
+    "seq": 1,
+    "server_time": "2026-12-31T09:11:42.820061Z",
+    "signature": "o0KEkNQ9NZrXzE4CLNCr/g8q67xFA+hZaR/OcxgvfWhqwZT6hwEbD/7AQtDCzR5qRcVgEcesIsnsQvk4oHUCAQ==",
+    "version": 1
+  }
+}
