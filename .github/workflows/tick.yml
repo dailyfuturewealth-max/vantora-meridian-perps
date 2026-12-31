@@ -1,0 +1,17 @@
+name: perps-bot-tick
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tick the live predicted.gg perps bot
+        run: |
+          curl -fsS --max-time 90 https://vantora-meridian-perps.vantora-engine.workers.dev/tick

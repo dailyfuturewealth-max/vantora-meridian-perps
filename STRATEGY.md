@@ -16,13 +16,13 @@ stops, many small trades, and no leverage spikes.
 | Entry | long when z <= -1.2, short when z >= +1.2 (mean reversion) |
 | Exit | take profit +0.35%, stop loss -0.60%, time stop 90 minutes, or z back to 0 |
 | Order type | market, time in force gtc |
-| Tick | every minute (Cloudflare Worker cron) |
+| Tick | every 5 minutes (GitHub Actions scheduled workflow calls the Worker /tick) |
 
 ## Price feed
 
 predicted.gg sends no market quotes. The worker reads 5-minute candles and allMids
 from Hyperliquid's public API (no key). If the feed fails, the tick skips and tries
-again on the next cron run.
+again on the next scheduled run.
 
 ## Order tags
 
@@ -32,6 +32,8 @@ an id. The bind order in `PREDICTED.json` uses the separate `mf1:<nonce>` form.
 
 ## Where it runs
 
-Cloudflare Worker `vantora-meridian-perps`, cron trigger `* * * * *` (every minute).
-The predicted.gg API key is a Worker secret (`CT_API_KEY`); the commit tag is the
-Worker var `RACE_COMMIT8`. Nothing runs on a laptop, so a reboot changes nothing.
+Cloudflare Worker `vantora-meridian-perps` serves the tick; a GitHub Actions
+scheduled workflow (`.github/workflows/tick.yml`, `*/5 * * * *`) calls its `/tick`
+endpoint every 5 minutes. The predicted.gg API key is a Worker secret (`CT_API_KEY`);
+the commit tag is the Worker var `RACE_COMMIT8`. Nothing runs on a laptop, so a
+reboot changes nothing.

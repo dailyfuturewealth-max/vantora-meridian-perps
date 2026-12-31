@@ -2,8 +2,5 @@ name = "vantora-meridian-perps"
 main = "worker/src/index.js"
 compatibility_date = "2026-12-01"
 
-[triggers]
-crons = ["* * * * *"]
-
 [vars]
 TRADE_SYMBOLS = "BTC-PERP.HYPERLIQUID,ETH-PERP.HYPERLIQUID,SOL-PERP.HYPERLIQUID"
