@@ -167,7 +167,7 @@ export function buildPositions(posList, mids) {
     const qty = Number(p.qty ?? 0);
     if (qty === 0) continue;
     const symbol = String(p.symbol);
-    const entryPrice = Number(p.avg_price ?? p.entry_price ?? p.avgPrice ?? p.mark_price ?? mids[symbol] ?? 0);
+    const entryPrice = Number(p.avg_cost ?? p.avg_price ?? p.entry_price ?? p.avgPrice ?? p.mark_price ?? mids[symbol] ?? 0);
     positions[symbol] = {
       qty,
       rawQty: String(p.qty),
@@ -220,9 +220,12 @@ export async function runTick(env, now = Date.now()) {
         // Short by selling a notional-sized quantity.
         const qty = (equity * cfg.maxPosFrac) / price;
         order = buildSell(symbol, qty.toFixed(6), orderId(commit8, base + slot));
-      } else {
-        // Close the whole position.
+      } else if (positions[symbol].qty > 0) {
+        // Close a long position.
         order = buildSell(symbol, positions[symbol].rawQty, orderId(commit8, base + slot));
+      } else {
+        // Close a short position by buying back.
+        order = buildBuy(symbol, Math.abs(positions[symbol].qty) * price, orderId(commit8, base + slot));
       }
       slot += 1;
       if (dryRun) {
